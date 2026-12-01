@@ -1,0 +1,48 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "OccupationalHealthExam",
+  "version": "0.3.5",
+  "identifier": "com.danialsteel.occupationalhealthexam",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:3000",
+    "beforeBuildCommand": "npm run build:export",
+    "frontendDist": "../out"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "سامانه معاینات شغلی وزارت بهداشت (دانیال استیل)",
+        "width": 1366,
+        "height": 900,
+        "minWidth": 1000,
+        "minHeight": 720,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "msi"
+    ],
+    "category": "Medical",
+    "shortDescription": "سامانه صدور و چاپ فرم استاندارد معاینات شغلی وزارت بهداشت",
+    "longDescription": "نرم‌افزار دسکتاپ اختصاصی صدور، ارزیابی عوامل زیان‌آور شغلی و چاپ مستقیم در قطع A4 وزارت بهداشت",
+    "copyright": "© 2026 Hamid Rafiyan - Danial Steel",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

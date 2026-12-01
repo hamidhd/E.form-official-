@@ -1,0 +1,101 @@
+name: "Tauri 2 Desktop Installer Build & Release"
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - 'README.md'
+      - '.gitignore'
+  workflow_dispatch:
+    inputs:
+      bump_type:
+        description: 'Version bump type (patch, minor, major)'
+        required: false
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+
+jobs:
+  version-and-build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install dependencies
+        run: npm ci --include=optional || npm install --include=optional
+
+      - name: Automatically Increment Version
+        id: bump
+        shell: bash
+        run: |
+          BUMP_TYPE="${{ github.event.inputs.bump_type || 'patch' }}"
+          node scripts/bump-version.js "$BUMP_TYPE"
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          echo "NEW_VERSION=$PKG_VERSION" >> $GITHUB_OUTPUT
+          echo "Updated version to $PKG_VERSION"
+          
+          # Commit the bumped version back to repository if on push
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml
+          git diff --quiet && git diff --staged --quiet || git commit -m "chore(release): bump version to $PKG_VERSION [skip ci]"
+          git push origin HEAD:${{ github.ref_name }} || true
+
+      - name: Build Next.js Static Export
+        shell: bash
+        run: npm run build:export
+        env:
+          TAURI_BUILD: "true"
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Build Tauri Desktop Installer
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_BUILD: "true"
+        with:
+          tagName: v${{ steps.bump.outputs.NEW_VERSION }}
+          releaseName: "نرم‌افزار معاینات شغلی دانیال استیل v${{ steps.bump.outputs.NEW_VERSION }}"
+          args: --bundles msi
+          releaseBody: |
+            ### 🏥 نسخه جدید نرم‌افزار دسکتاپ معاینات شغلی وزارت بهداشت (دانیال استیل)
+            - **نسخه:** `${{ steps.bump.outputs.NEW_VERSION }}`
+            - **تاریخ انتشار:** ${{ github.event.head_commit.timestamp || 'Auto-generated' }}
+            - **تغییرات:** کامپایل خودکار با تائوری ۲ (Tauri 2)
+            
+            #### 📥 فایل‌های نصب موجود برای دانلود در زیر:
+            - فایل نصبی استاندارد ویندوز (`.msi` Windows Installer)
+            - اجرای آفلاین و بدون نیاز به اینترنت
+            - پشتیبانی از چاپ دقیق در برگه A4 و پیش‌نمایش چاپ
+          releaseDraft: false
+          prerelease: false

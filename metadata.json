@@ -1,0 +1,6 @@
+{
+  "name": "سامانه فرم معاینات شغلی و شنوایی‌سنجی دانیال استیل",
+  "description": "سامانه صدور و چاپ فرم رسمی ۶ صفحه‌ای معاینات سلامت شغلی وزارت بهداشت و نظریه نهایی طب کار منطبق با استاندارد برگه A4",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
